@@ -3,73 +3,844 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>SignalCheck | Cybersecurity Awareness</title>
 <style>
-:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #091321; color: #e8f2f5; }
-* { box-sizing: border-box; }
-body { margin: 0; line-height: 1.5; }
-header { border-bottom: 1px solid #20364a; background: #0d1d2c; }
-.bar { max-width: 1100px; margin: auto; padding: 18px 24px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
-.brand { font-weight: 800; letter-spacing: .04em; color: #79e4cf; }
-.tag { color: #a6bec8; font-size: .85rem; }
-main { max-width: 1100px; margin: auto; padding: 42px 24px 56px; }
-.eyebrow { color: #79e4cf; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; margin: 10px 0 16px; }
-.lead, .muted { color: #b2c7cf; }
-.grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; align-items: start; }
-.card { background: #102235; border: 1px solid #294154; border-radius: 16px; padding: 24px; }
-h2 { font-size: 1.2rem; margin: 0 0 8px; }
-label { display: block; font-weight: 700; margin: 18px 0 8px; }
-textarea { width: 100%; min-height: 190px; resize: vertical; border: 1px solid #426070; border-radius: 10px; background: #091725; color: #ecf7f8; font: inherit; padding: 14px; }
-.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-button { border: 1px solid #4a6878; border-radius: 9px; padding: 11px 16px; background: #193448; color: #eefafa; font: inherit; font-weight: 700; cursor: pointer; }
-button.primary { background: #79e4cf; color: #071b24; border-color: #79e4cf; } button:hover { filter: brightness(1.12); } button:focus-visible, textarea:focus-visible { outline: 3px solid #f8ca78; outline-offset: 3px; }
-#result { white-space: pre-line; line-height: 1.6; } .tips { margin-top: 20px; } .tips li { margin: 8px 0; } @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } main { padding: 28px 16px; } }
-</style></head><body>
-<header><div class="bar"><span class="brand">SIGNALCHECK</span><span class="tag">EXPERIMENT 19 / AWARENESS</span></div></header>
-<main><p class="eyebrow">Think before you click</p><h1>Check the signals, not just the sender.</h1>
-<p class="lead">Paste a suspicious message or link for a local, rule-based risk estimate. Nothing is sent or opened.</p>
-<div class="grid"><section class="card"><h2>Message check</h2>
-<p class="muted">Remove personal details before pasting. Up to 10,000 characters.</p>
-<label for="message">Text or link</label>
-<textarea id="message" maxlength="10000" placeholder="Paste suspicious text here"></textarea>
-<div class="buttons"><button class="primary" id="analyze">Analyze</button><button id="example">Load example</button>
-<button id="clear">Clear</button></div></section>
-<section class="card"><h2>Risk estimate</h2>
-<div id="result" role="status" aria-live="polite">Paste text and select Analyze.</div>
-<p class="muted">A heuristic, not a verdict. A low score does not mean safe.</p></section></div>
-<section class="card tips"><h2>Pause and verify</h2><ul>
-<li>Contact the sender through a known channel.</li><li>Never share passwords or one-time codes.</li>
-<li>Report suspicious messages; do not follow their links.</li></ul></section></main>
+:root {
+  color-scheme: dark;
+  --bg: #090f19; --panel: #101a29; --inset: #0a1320; --raised: #172437;
+  --line: #253346; --frame: #35465c; --text: #f1f5fb; --muted: #a2b2c7;
+  --soft: #91a3bb; --accent: #57e4c0; --action: #5ce6c4; --on-action: #062d27;
+  --low: #51dfb3; --moderate: #ffc36a; --high: #ff817e; --blue: #80bcff; --violet: #b49aff;
+  --tint: rgba(80,228,190,.09); --glow: rgba(45,189,177,.06);
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1f6f8; --panel: #fff; --inset: #f8fbfd; --raised: #eff5f8;
+  --line: #dce4eb; --frame: #bac9d6; --text: #13263a; --muted: #4d6378;
+  --soft: #576e82; --accent: #007b68; --action: #087e6c; --on-action: #fff;
+  --low: #007b60; --moderate: #975500; --high: #bd343f; --blue: #2166af; --violet: #7746bd;
+  --tint: rgba(0,128,100,.08); --glow: rgba(38,171,157,.07);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; color: var(--text); background: radial-gradient(ellipse at 71% 0, var(--glow), transparent 54%), var(--bg); min-height: 100vh }
+h1, h2, h3, p, ul, blockquote { margin: 0 }
+button, textarea { font: inherit; color: inherit }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: none;
+  padding: 0; border: 0; font-weight: 600; cursor: pointer; border-radius: 8px;
+  transition: color .15s, background .15s, border-color .15s;
+}
+button:disabled { opacity: .55; cursor: default }
+button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px }
+button:active:enabled { transform: translateY(1px) }
+svg.icon { width: 19px; height: 19px; flex: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none }
+.wrap { width: min(1120px, calc(100% - 80px)); margin-inline: auto }
+header { background: var(--bg); border-bottom: 1px solid var(--line) }
+.bar, nav, .tools, .brand, .heading, .row, .legend, .actions, .examples, .privacy, .tag { display: flex; align-items: center }
+.bar { gap: 64px; min-height: 74px }
+.brand { color: var(--text); gap: 10px; font-size: 1.36rem; letter-spacing: -.85px; font-weight: 750 }
+.brand b { font-weight: inherit; color: var(--accent) }
+.brand svg { color: var(--accent); width: 34px; height: 38px }
+nav { align-self: stretch; gap: 30px }
+nav button { position: relative; height: 100%; padding: 0 3px; font-size: .95rem; color: var(--muted) }
+nav button[aria-current] { color: var(--accent) }
+nav button[aria-current]::after { content: ""; height: 3px; background: currentColor; position: absolute; inset: auto 0 -1px; border-radius: 4px 4px 0 0 }
+.tools { margin-left: auto; gap: 20px }
+.quiet, .square { color: var(--muted); font-size: .88rem; min-height: 36px }
+#scoring { width: 36px }
+.quiet .icon { width: 17px; height: 17px }
+.quiet:hover:enabled, nav button:hover, .square:hover { color: var(--accent) }
+.square { width: 37px; border: 1px solid var(--line); border-radius: 10px }
+.square:hover, .chip:hover { background: var(--raised); border-color: var(--frame) }
+.hero { display: flex; align-items: center; position: relative; padding: 42px 0 36px; isolation: isolate }
+h1 { font-size: clamp(2.25rem, 4.05vw, 3.25rem); line-height: 1.12; letter-spacing: -.05em; font-weight: 720 }
+h1 span { color: var(--accent) }
+.hero p { font-size: 1.04rem; color: var(--muted); margin-top: 12px; line-height: 1.55 }
+#wave { width: 36%; max-height: 150px; position: absolute; right: 0; z-index: -1; color: var(--accent) }
+.grid { display: grid; grid-template-columns: minmax(0,1.32fr) minmax(0,1fr); gap: 22px }
+.panel { padding: 25px 27px; border: 1px solid var(--line); background: var(--panel); border-radius: 19px; box-shadow: 0 6px 26px #00000008; min-width: 0 }
+.heading, .row { justify-content: space-between; gap: 10px }
+.heading { min-height: 36px }
+h2 { display: flex; align-items: center; gap: 11px; font-size: 1.23rem; font-weight: 660; line-height: 1.3; letter-spacing: -.025em }
+h2 .icon { color: var(--accent); width: 23px; height: 23px }
+h3 { font-size: 1rem; line-height: 1.4; letter-spacing: -.01em; font-weight: 650 }
+.composer, .estimate { display: flex; flex-direction: column }
+.field { background: var(--inset); border: 1px solid var(--frame); border-radius: 13px; margin: 18px 0 16px; display: flex; flex-direction: column; flex: 1 }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint) }
+textarea {
+  display: block; background: transparent; border: 0; padding: 16px 17px 8px; width: 100%; min-height: 148px;
+  resize: vertical; outline: none; line-height: 1.55; font-size: 1rem; flex: 1 0 auto;
+}
+textarea::placeholder { color: var(--soft); opacity: .95 }
+.field .row { padding: 4px 16px 9px; flex-wrap: wrap; gap: 4px }
+.field .actions { gap: 18px }
+.field .quiet { font-size: .83rem; color: var(--muted) }
+#count { font-size: .79rem; color: var(--soft); font-variant-numeric: tabular-nums }
+.examples { font-size: .85rem; gap: 8px; flex-wrap: wrap; margin-bottom: 21px; color: var(--muted) }
+.examples > span { margin-right: 3px }
+.chip { border: 1px solid var(--frame); font-weight: 500; color: var(--text); font-size: .82rem; min-height: 33px; padding: 5px 11px; border-radius: 999px; gap: 6px }
+.chip .icon { width: 15px; height: 15px; color: var(--muted) }
+.chip:hover:enabled, .secondary:hover:enabled { border-color: var(--accent); color: var(--accent) }
+.primary, .secondary { min-height: 48px; padding: 11px 18px; border-radius: 11px; font-weight: 650 }
+.primary { background: var(--action); color: var(--on-action) }
+.primary:hover:enabled { filter: brightness(1.07) }
+.primary .icon { width: 21px; height: 21px; stroke-width: 2 }
+#analyze { position: relative; width: 100%; min-height: 51px; gap: 10px }
+kbd { position: absolute; right: 16px; padding: 1px 7px 2px; border-radius: 5px; font: 600 .76rem/1.5 "Segoe UI", sans-serif; background: rgba(0,0,0,.09) }
+.secondary { color: var(--text); font-size: .93rem; border: 1px solid var(--frame) }
+.privacy { gap: 7px; font-size: .83rem; color: var(--muted); justify-content: center; margin-top: 14px }
+.privacy .icon { width: 15px; height: 15px; color: var(--accent) }
+#notice { font-size: .88rem; color: var(--moderate); margin: 0 0 14px }
+#notice:empty { display: none }
+.estimate { --tone: var(--text); scroll-margin: 12px }
+.estimate[data-band="Low"] { --tone: var(--low) }
+.estimate[data-band="Moderate"] { --tone: var(--moderate) }
+.estimate[data-band="High"] { --tone: var(--high) }
+.state { display: flex; flex: 1; flex-direction: column; align-items: center; text-align: center; justify-content: center; padding: 14px 0 22px }
+.gauge { position: relative; width: min(265px, 96%); font-variant-numeric: tabular-nums; margin-bottom: 14px }
+.gauge svg { display: block; width: 100%; overflow: visible }
+#ticks { opacity: .74 }
+.estimate[data-band] #ticks { opacity: 1 }
+.dial { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; flex-direction: column }
+#score { font-size: 3.5rem; font-weight: 680; line-height: 1.05; letter-spacing: -.05em; color: var(--tone) }
+.dial span { font-size: .87rem; color: var(--muted); margin-top: 3px }
+#verdict { color: var(--tone); font-size: 1.4rem; letter-spacing: -.03em }
+#summary { font-size: .94rem; color: var(--muted); max-width: 325px; margin: 7px auto 0; line-height: 1.55 }
+#jump { margin-top: 8px; color: var(--accent); min-height: 32px; font-size: .88rem }
+.legend { justify-content: space-around; gap: 12px; border-top: 1px solid var(--line); padding: 21px 0 2px }
+.legend span { display: flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600 }
+.legend i { line-height: 1; border-radius: 50%; width: 8px; height: 8px; background: var(--dot) }
+.legend small { font-size: .81rem; font-weight: 400; color: var(--muted) }
+.tips { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; padding: 27px 0 29px; margin-top: 10px }
+.tip { display: flex; align-items: flex-start; gap: 14px; padding: 0 26px; border-left: 1px solid var(--line) }
+.tip:first-child { border: none; padding-left: 0 }
+.tip:last-child { padding-right: 0 }
+.tip > span { width: 41px; height: 41px; background: color-mix(in srgb, currentColor 10%, transparent); color: var(--accent); border-radius: 12px; display: grid; place-items: center; flex: none }
+.tip:nth-child(2) > span { color: var(--blue) }
+.tip:nth-child(3) > span { color: var(--violet) }
+.tip .icon { width: 22px; height: 22px }
+.tip p, .small, .detail p, dialog p, #explanation { font-size: .9rem; line-height: 1.55; color: var(--muted) }
+.tip p { margin-top: 5px }
+footer { margin-top: 8px; padding: 20px 0 24px; color: var(--soft); font-size: .8rem; border-top: 1px solid var(--line) }
+footer .row { flex-wrap: wrap; gap: 6px }
+#details { margin-top: 22px; scroll-margin: 16px }
+#details .heading { flex-wrap: wrap; margin-bottom: 14px }
+#details .actions { gap: 19px; flex-wrap: wrap; row-gap: 4px }
+#details .grid { margin-top: 16px; align-items: start }
+#details h3 { display: flex; gap: 9px; align-items: center; font-size: 1.05rem }
+.tag { font-size: .8rem; background: var(--tint); color: var(--accent); border-radius: 6px; padding: 2px 8px; font-weight: 650 }
+.detail { min-width: 0; padding: 16px 0 0; margin-top: 16px; border-top: 1px solid var(--line); overflow-wrap: anywhere }
+.detail p { margin-top: 6px }
+.detail b { font-size: .95rem; font-weight: 650 }
+.detail .row { align-items: flex-start }
+.points { color: var(--moderate); font-weight: 650; font-variant-numeric: tabular-nums }
+.detail code { font: 600 .94rem/1.45 Consolas, monospace; color: var(--text); direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere }
+.detail .match { display: inline-block; color: var(--accent); background: var(--tint); border-radius: 5px; padding: 1px 7px; margin-top: 6px; font-size: .84rem }
+#hosts { max-height: 420px; overflow-y: auto; padding-right: 6px }
+#exportStatus { color: var(--accent) }
+#practice { max-width: 760px; margin: 0 auto 48px }
+#practice .hero { text-align: center; justify-content: center }
+#practice .panel { padding: clamp(20px,4vw,38px) }
+#practice .actions { gap: 12px; flex-wrap: wrap; margin-top: 24px }
+#practice .actions button { flex: 1 1 180px }
+#practice .row { color: var(--muted); font-weight: 600; font-size: .94rem }
+progress { display: block; width: 100%; height: 7px; border: 0; margin: 14px 0 26px; accent-color: var(--accent) }
+progress::-webkit-progress-bar { background: var(--line); border-radius: 10px }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 10px }
+blockquote { background: var(--inset); border: 1px solid var(--line); padding: 24px; border-radius: 12px; font-size: 1.1rem; line-height: 1.65; overflow-wrap: anywhere; margin-top: 18px }
+#answer, #finish { display: grid; gap: 10px; margin-top: 23px }
+#answer h3 { color: var(--accent); font-size: 1.08rem }
+dialog { width: min(490px, calc(100% - 28px)); color: var(--text); margin: auto; max-height: 90vh }
+dialog::backdrop { background: #030914b8; backdrop-filter: blur(4px) }
+dialog h3 { margin-top: 20px }
+dialog p { margin-top: 6px }
+dialog b { color: var(--text) }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+@media(max-width: 1080px) {
+  .wrap { width: calc(100% - 48px) }
+  .grid { gap: 17px; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) }
+  .panel { padding: 20px }
+  .bar { gap: 40px }
+  .tip { padding: 0 18px }
+  .legend { gap: 6px }
+  .examples { gap: 6px }
+  .examples > span { font-size: .8rem }
+  .chip { padding: 5px 9px }
+  #wave { width: 32% }
+}
+@media(max-width: 940px) {
+  .legend span { flex-wrap: wrap; justify-content: center }
+  .legend small { width: 100%; text-align: center }
+  .examples > span { width: 100%; margin-bottom: 3px }
+  .tip { padding: 0 13px; gap: 10px }
+  .tip > span { width: 34px; height: 34px }
+  .tip .icon { width: 19px; height: 19px }
+  .bar { gap: 27px }
+  nav { gap: 18px }
+  .hero p { max-width: 490px }
+}
+@media(max-width: 800px) {
+  .wrap { width: min(610px, calc(100% - 36px)) }
+  .grid, .tips { grid-template-columns: minmax(0,1fr) }
+  .bar { flex-wrap: wrap; padding-top: 15px; gap: 8px }
+  nav { order: 3; width: 100%; gap: 24px; height: 46px }
+  .tools { gap: 14px }
+  .hero { padding: 28px 0 25px }
+  #wave { display: none }
+  h1 { font-size: clamp(1.96rem,6.9vw,2.6rem) }
+  .hero p { font-size: .97rem; margin-top: 9px }
+  .examples > span { width: auto; margin-bottom: 0 }
+  .estimate { min-height: 385px }
+  .legend span { flex-wrap: nowrap }
+  .legend small { width: auto }
+  #details .grid { gap: 22px }
+  .tips { gap: 24px; padding: 20px 0 }
+  .tip { border: none; padding: 0; gap: 14px }
+  .tip > span { width: 39px; height: 39px }
+  .tip p { margin-top: 2px }
+  kbd { display: none }
+}
+@media(max-width: 520px) {
+  .wrap { width: calc(100% - 30px) }
+  .brand { font-size: 1.23rem; gap: 7px }
+  .brand svg { width: 29px }
+  .tools .quiet span { display: none }
+  .tools .quiet { width: 35px }
+  .tools .icon { width: 20px; height: 20px }
+  .tools { gap: 6px }
+  .panel { padding: 16px; border-radius: 16px }
+  h2 { font-size: 1.12rem; gap: 9px }
+  .field { margin: 13px 0 }
+  textarea { min-height: 125px; padding: 12px }
+  .field .row { padding-inline: 12px }
+  .field .actions { gap: 12px }
+  .field .quiet { gap: 5px }
+  .examples > span { width: 100%; font-size: .83rem; margin-bottom: 2px }
+  .examples { margin-bottom: 16px }
+  .chip { font-size: .79rem; padding: 6px 9px; min-height: 36px; flex: 1; white-space: nowrap }
+  .privacy { font-size: .79rem }
+  .legend span { flex-wrap: wrap }
+  .legend small { width: 100% }
+  .state { padding-top: 10px }
+  .gauge { width: 230px }
+  #score { font-size: 3rem }
+  .small, .detail p { font-size: .88rem }
+  .tips { margin: 10px 4px 0 }
+}
+@media(max-width: 380px) {
+  h1 { font-size: clamp(1.67rem,8.6vw,1.96rem) }
+  .chip .icon { display: none }
+  .chip { padding-inline: 6px }
+  .field .row { padding-inline: 9px }
+  .field .actions { gap: 10px }
+  #count { font-size: .72rem }
+  .privacy { font-size: .74rem; gap: 5px }
+}
+@media(prefers-reduced-motion: reduce) { button { transition: none } }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M2 12h20"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="m1.5 9 10.5-5 10.5 5L12 14zM5 11v6c4.7 3.3 9.3 3.3 14 0v-6m3-1.4V16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 1 1 4.2 2.5c-1.5.9-1.5 1.3-1.5 2.2M12 17h.01"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14.5A9 9 0 0 1 9.5 3.2a9 9 0 1 0 11.3 11.3Z"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21.5 14.5a4 4 0 0 1-4 4h-9L3 21v-4.6a4 4 0 0 1-.5-1.9V7a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4Z"/><path d="M7.5 9h9m-9 4h5.7"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M3 6h18m-12 0V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 4.5H6a2 2 0 0 0-2 2V20a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2h-2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="m2 8 10-5.5L22 8H2Zm3 3v6m4.6-6v6m4.8-6v6m4.6-6v6M2 20h20"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 12v9h16v-9m-8-5v14"/><rect x="2.5" y="7" width="19" height="5" rx="1"/><path d="M12 7C11-1 1 2 7 7m5 0c1-8 11-5 5 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M2.5 18a10 10 0 1 1 19 0M12 14l5-5M5 14h1m2-6 1 1m3-3v1m6 7h1"/><circle cx="12" cy="14" r="1.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h.5M3 12h.5M3 19h.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5V11c0 5.1 3.3 8.7 8.5 11 5.2-2.3 8.5-5.9 8.5-11V5.5Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3c6-4 8 5 15 0v11c-7 5-9-4-15 0"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<header>
+  <div class="bar wrap">
+    <div class="brand">
+      <svg viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path fill="var(--tint)" d="M18 2.5 3.5 8v9c0 9.3 5.9 16.3 14.5 20 8.6-3.7 14.5-10.7 14.5-20V8Z"/>
+        <path d="M8 20h5l3.2-7.3 4.1 13.1L23 20h5"/>
+      </svg>
+      <span>Signal<b>Check</b></span>
+    </div>
+    <nav aria-label="Main">
+      <button id="scanTab" aria-current="page" aria-controls="scanner"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>Scanner</button>
+      <button id="practiceTab" aria-controls="practice"><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg>Practice</button>
+    </nav>
+    <div class="tools">
+      <button class="quiet" id="help" aria-label="How it works" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>How it works</span></button>
+      <button class="square" id="theme" aria-label="Switch to light mode" title="Switch to light mode"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="scanner">
+    <div class="hero">
+      <div>
+        <h1>Think before you <span>click.</span></h1>
+        <p>Check a message or link for signs of phishing, scams, and fraud.</p>
+      </div>
+      <svg id="wave" viewBox="0 0 420 150" aria-hidden="true" fill="none">
+        <defs>
+          <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="currentColor" opacity=".34"/></pattern>
+          <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".3" stop-color="white"/><stop offset=".77" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+          <mask id="edges"><rect width="420" height="150" fill="url(#fade)"/></mask>
+          <radialGradient id="halo"><stop stop-color="currentColor" stop-opacity=".23"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+        </defs>
+        <g mask="url(#edges)">
+          <rect width="420" height="150" fill="url(#dots)"/>
+          <ellipse cx="233" cy="77" rx="170" ry="74" fill="url(#halo)" opacity=".48"/>
+          <g stroke="currentColor" opacity=".38" stroke-dasharray="2 4"><path d="M0 80h420M139 28v95M223 8v134M312 27v96"/></g>
+          <g id="traces" stroke="currentColor" stroke-linejoin="round"></g>
+          <g fill="currentColor"><circle cx="223" cy="22" r="20" fill="url(#halo)"/><circle cx="223" cy="22" r="3.8"/><circle cx="139" cy="57" r="3"/><circle cx="312" cy="80" r="3"/></g>
+          <circle cx="223" cy="22" r="8" stroke="currentColor" opacity=".42"/>
+        </g>
+      </svg>
+    </div>
+    <div class="grid">
+      <section class="panel composer" aria-labelledby="inputTitle">
+        <div class="heading">
+          <h2 id="inputTitle"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><label for="message">Message or link</label></h2>
+          <button class="quiet" id="clear" disabled><svg class="icon" aria-hidden="true"><use href="#i-bin"/></svg>Clear</button>
+        </div>
+        <div class="field">
+          <textarea id="message" rows="5" maxlength="10000" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Remove personal details, then paste an email, text, or URL…" aria-describedby="notice count"></textarea>
+          <div class="row">
+            <div class="actions">
+              <button id="paste" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-paste"/></svg>Paste</button>
+              <button id="import" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Import .txt</button>
+              <input id="file" type="file" accept=".txt,text/plain" hidden>
+            </div>
+            <span id="count">0 / 10,000</span>
+          </div>
+        </div>
+        <p id="notice" role="alert"></p>
+        <div class="examples">
+          <span>Try an example</span>
+          <button class="chip" id="example" data-sample="bank"><svg class="icon" aria-hidden="true"><use href="#i-bank"/></svg>Bank alert</button>
+          <button class="chip" data-sample="delivery"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Delivery</button>
+          <button class="chip" data-sample="prize"><svg class="icon" aria-hidden="true"><use href="#i-gift"/></svg>Prize</button>
+        </div>
+        <button class="primary" id="analyze" aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>Analyze message<kbd aria-hidden="true">Ctrl ↵</kbd></button>
+        <p class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Your message stays on this device.</p>
+      </section>
+      <section class="panel estimate" id="estimate" aria-labelledby="riskTitle" tabindex="-1">
+        <div class="heading">
+          <h2 id="riskTitle"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Risk estimate</h2>
+          <button class="quiet" id="scoring" aria-label="How the score works" title="How the score works" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+        </div>
+        <div class="state">
+          <div class="gauge" aria-hidden="true">
+            <svg viewBox="0 0 280 145">
+              <path d="M32 139a108 108 0 0 1 216 0" stroke="var(--frame)" stroke-width="1.2" fill="none" stroke-dasharray="2 5"/>
+              <g id="ticks" stroke-linecap="round"></g>
+              <g id="pointer" style="display:none">
+                <circle cx="140" cy="17" r="8" fill="var(--tone)" stroke="var(--panel)" stroke-width="3"/>
+                <circle cx="140" cy="17" r="2.5" fill="var(--panel)"/>
+              </g>
+            </svg>
+            <div class="dial"><strong id="score">– –</strong><span>out of 100</span></div>
+          </div>
+          <div id="result" role="status" aria-atomic="true">
+            <h3 id="verdict">Awaiting analysis</h3>
+            <span class="sr-only" id="accessibleScore"></span>
+            <p id="summary">Analyze a message to see its risk score and the warning signs to look for.</p>
+          </div>
+          <button id="jump" hidden>View breakdown<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+        </div>
+        <div class="legend" aria-label="Score ranges">
+          <span><i style="--dot:var(--low)"></i>Low <small>0–29</small></span>
+          <span><i style="--dot:var(--moderate)"></i>Moderate <small>30–59</small></span>
+          <span><i style="--dot:var(--high)"></i>High <small>60–100</small></span>
+        </div>
+      </section>
+    </div>
+    <section class="panel" id="details" hidden tabindex="-1" aria-labelledby="breakdown">
+      <div class="heading">
+        <h2 id="breakdown"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Analysis breakdown</h2>
+        <div class="actions">
+          <button id="copy" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy report</button>
+          <button id="download" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download .txt</button>
+        </div>
+      </div>
+      <p class="small">Each signal counts once, up to 100 points. Reports exclude your text and link addresses.</p>
+      <p class="small" role="status" id="exportStatus"></p>
+      <div class="grid">
+        <div><h3>Warning signs <span class="tag" id="signalCount"></span></h3><div id="signals"></div></div>
+        <div><h3>Link inspector <span class="tag" id="linkCount"></span></h3><div id="hosts"></div></div>
+      </div>
+    </section>
+    <aside class="tips" aria-label="Pause and verify">
+      <div class="tip">
+        <span><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <div><h3>Verify the sender</h3><p>Contact them using a number or app you already trust.</p></div>
+      </div>
+      <div class="tip">
+        <span><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+        <div><h3>Protect your codes</h3><p>Keep passwords, PINs, and one-time codes to yourself.</p></div>
+      </div>
+      <div class="tip">
+        <span><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span>
+        <div><h3>Report suspicious messages</h3><p>Use the report option in your email or messaging app.</p></div>
+      </div>
+    </aside>
+  </div>
+  <section id="practice" hidden aria-labelledby="practiceTitle">
+    <div class="hero"><div><h1 id="practiceTitle">Spot the <span>scam.</span></h1><p>Read five short messages. Decide which ones deserve a closer look.</p></div></div>
+    <div class="panel">
+      <div class="row"><span id="round"></span><span id="points"></span></div>
+      <progress id="progress" aria-label="Messages answered" value="0" max="5"></progress>
+      <div id="question">
+        <h2 id="scenario" tabindex="-1"></h2>
+        <blockquote id="sampleText"></blockquote>
+        <div class="actions" id="choices">
+          <button class="secondary" id="routine">Looks routine</button>
+          <button class="primary" id="suspicious">Suspicious</button>
+        </div>
+        <div id="answer" hidden>
+          <h3 id="feedback" tabindex="-1"></h3>
+          <p id="explanation"></p>
+          <div class="actions"><button class="secondary" id="inspectSample">Check in scanner</button><button id="next" class="primary">Next message</button></div>
+        </div>
+      </div>
+      <div id="finish" hidden>
+        <h2 id="finalScore" tabindex="-1"></h2>
+        <p class="small">Even a routine-looking message can be misleading. Verify unexpected requests independently.</p>
+        <div class="actions"><button class="secondary" id="return">Back to scanner</button><button class="primary" id="again">Practice again</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap row"><span>SignalCheck · Experiment 19</span><span>A low score cannot guarantee safety.</span></div></footer>
+<dialog id="about" class="panel" aria-labelledby="aboutTitle">
+  <div class="heading">
+    <h2 id="aboutTitle">How it works</h2>
+    <button class="square" id="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <h3>What gets checked?</h3>
+  <p>SignalCheck looks for English phrases and link patterns. It can flag ordinary messages or miss a scam. It cannot confirm a sender’s identity, visit websites, or follow redirects.</p>
+  <h3>What does the score mean?</h3>
+  <p>Each rule adds points once. For example, urgency adds 15 and a password reference adds 25, giving 40 out of 100. Scores stop at 100. The score cannot predict the probability of fraud.</p>
+  <p><b>Low</b> 0–29 · <b>Moderate</b> 30–59 · <b>High</b> 60–100</p>
+  <h3>What stays private?</h3>
+  <p>Remove personal details first. The scanner works locally and keeps no scan history. Only choose Paste or Import for text you want to check. Clear removes the current input and results.</p>
+  <p>Exports include scores, rule names, and advice. They leave out your message and web addresses.</p>
+</dialog>
+
+<script id="engine">
+"use strict";
+// Keep the scoring rules independent of the UI. Each category counts once per message.
+const textRules = [
+  [15, "Urgency or pressure", /\b(?:urgent(?:ly)?|immediately|act now|right away|within (?:\d+|one) (?:minutes?|hours?)|final warning|last chance|expires? today)\b/i,
+    "A short deadline can rush you into a mistake. Pause and verify the request."],
+  [25, "Credentials or access codes", /\b(?:passwords?|passcodes?|otps?|one[ -]?time (?:code|password)|verification code|login|log in|sign in|upi pin|cvv)\b/i,
+    "Keep credentials and verification codes private. Use the app you normally sign in with."],
+  [35, "Request to share a secret", /(?<!\bnever |\bdo not |\bdon['’]t )\b(?:share|send|tell|reply with|provide|forward|give)(?: (?:me|us))?(?: (?:your|the|this|my))? (?:otp|password|passcode|verification code|one[ -]?time (?:code|password)|upi pin|cvv)\b/i,
+    "Someone asking for a code may be trying to access your account. Do not reply with it."],
+  [20, "Payment or financial request", /\b(?:payments?|pay now|bank account|credit card|card number|wire transfer|upi|processing fee|delivery fee|gift cards?|registration fee|send money|transfer money)\b/i,
+    "Check the amount and recipient independently before authorizing a payment."],
+  [25, "QR code or payment approval", /\b(?:scan (?:the |this |a )?qr(?: code)?|collect request|approve (?:the |this )?(?:payment|request))\b/i,
+    "If someone offers you money, do not scan a QR code and enter a UPI PIN to receive it."],
+  [20, "Authority or legal threat", /\b(?:police|arrest|legal action|government|tax authority|court notice)\b/i,
+    "Check any legal claim with the organization through its published contact details."],
+  [15, "Account suspension or KYC", /\b(?:kyc|account (?:is |will be |has been )?(?:suspended|locked|frozen|blocked|disabled)|deactivate your account)\b/i,
+    "Check your account directly in the official app before updating identity information."],
+  [10, "Reward or prize", /\b(?:prizes?|winner|won|rewards?|free gift|lottery|cashback)\b/i,
+    "Verify the offer independently. Be wary of prizes that require a fee or code."],
+  [15, "App or file download", /\b(?:apk|exe|msi|install (?:this |an? |the )?app|download (?:this |an? |the )?app|open (?:the |this )?attachment)\b/i,
+    "Avoid unexpected installers and attachments. Get apps from a trusted store."],
+  [30, "Remote access request", /\b(?:remote (?:access|control|desktop)|share (?:your )?screen|screen sharing|anydesk|teamviewer)\b/i,
+    "End unsolicited support conversations before allowing anyone to control or view your device."],
+];
+const linkRules = {
+  upi: [25, "UPI payment link", "Verify the payee and amount in your banking app. Never approve a payment to claim a refund."],
+  http: [10, "Unencrypted HTTP link", "HTTP does not encrypt the connection. HTTPS alone cannot prove a site is trustworthy."],
+  short: [10, "Shortened link", "A short URL can hide the final destination. Ask the sender for the full address."],
+  disguised: [20, "IP address or @ in link", "An address before @ can hide the actual host. An IP address alone may be hard to verify."],
+  idn: [15, "Internationalized domain", "Encoded domain names can be legitimate, but similar-looking letters can be misleading. Check the spelling."],
+  port: [10, "Unusual web port", "A nonstandard port may lead to a different service. Verify it with the sender."],
+  invalid: [15, "Unreadable link", "The browser could not parse this address. Ask for a clear, complete address through a known channel."]
+};
+const shorteners = new Set(["bit.ly", "tinyurl.com", "t.co", "is.gd", "ow.ly", "cutt.ly", "rb.gy", "shorturl.at", "tiny.cc", "goo.gl", "rebrand.ly"]);
+
+// Parse addresses as data only. Never navigate, fetch, or include credentials and paths in output.
+function inspectLinks(text) {
+  const links = [];
+  const separated = text.replace(/[,;|](?=https?:\/\/|www\.|upi:\/\/)/gi, " ");
+  const address = /(?:https?|upi):\/\/[^\s<>"'\x60]*|(?<![\p{L}\p{N}_@./-])(?:www\.|(?:[\p{L}\p{N}-]{1,63}\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]+)(?![\p{L}\p{N}_-]))[^\s<>"'\x60]*/giu;
+  for (const match of separated.matchAll(address)) {
+    let raw = match[0].replace(/[.,;:!?)}…。，]+$/u, "");
+    // Remove a wrapping bracket, while preserving the brackets around an IPv6 address.
+    if (raw.endsWith("]") && !/^https?:\/\/\[[a-f0-9:.]+\]$/i.test(raw)) raw = raw.slice(0, -1);
+    const explicit = /^(?:https?|upi):\/\//i.test(raw);
+    if (!explicit && /\.(?:txt|exe|apk|msi|pdf|zip|docx?|xlsx?|png|jpe?g)$/i.test(raw)) continue;
+    try {
+      const url = new URL(explicit ? raw : "https://" + raw);
+      if (url.protocol === "upi:") {
+        // Don't display payee details or the payment parameters.
+        const payment = url.hostname.toLowerCase() === "pay";
+        links.push({host: payment ? "Payment request" : "Unrecognized address",
+          protocol: "UPI", flags: [payment ? "upi" : "invalid"]});
+        continue;
+      }
+      const host = url.hostname.replace(/\.$/, "");
+      if (!host) throw new Error("Missing host");
+      const flags = [];
+      if (explicit && url.protocol === "http:") flags.push("http");
+      if (shorteners.has(host.replace(/^www\./, ""))) flags.push("short");
+      const authority = raw.replace(/^https?:\/\//i, "").split(/[\\/?#]/, 1)[0];
+      if (/^(?:\d+\.){3}\d+$/.test(host) || host.startsWith("[") || authority.includes("@")) flags.push("disguised");
+      if (/(?:^|\.)xn--/.test(host)) flags.push("idn");
+      if (url.port) flags.push("port");
+      links.push({host: url.host, protocol: explicit ? url.protocol.slice(0,-1).toUpperCase() : "Protocol unspecified", flags});
+    } catch {
+      links.push({host: "Unrecognized address", protocol: "Unknown protocol", flags: ["invalid"]});
+    }
+  }
+  return links;
+}
+
+function analyzeMessage(input) {
+  const normalized = input.normalize("NFKC");
+  // Joiners are ordinary in emoji and many scripts. Check them inside Latin words and numbers.
+  const text = normalized.replace(/[\u200b\u202a-\u202e\u2066-\u2069\ufeff]|(?<=[a-z0-9])[\u200c\u200d]+(?=[a-z0-9])/gi, "");
+  const phrases = text.replace(/\s+/g, " ");
+  const signals = [];
+  if (text !== normalized) {
+    signals.push({points: 10, name: "Invisible characters", advice: "Hidden formatting can change how a link reads. Check the address in a trusted source."});
+  }
+  for (const [points, name, pattern, advice] of textRules) {
+    const hit = pattern.exec(phrases);
+    if (!hit) continue;
+    signals.push({points, name, advice, phrase: hit[0]});
+  }
+  const links = inspectLinks(text);
+  const flags = new Set(links.flatMap(link => link.flags));
+  for (const flag of flags) {
+    const [points, name, advice] = linkRules[flag];
+    signals.push({points, name, advice});
+  }
+  const score = Math.min(100, signals.reduce((total, signal) => total + signal.points, 0));
+  const band = score < 30 ? "Low" : score < 60 ? "Moderate" : "High";
+  const guidance = {
+    Low: signals.length ? "Some warning signs found. Verify the sender before acting." : "No listed warning signs found. This does not guarantee safety.",
+    Moderate: "Pause before responding. Verify the request through a trusted channel.",
+    High: "Avoid links and attachments. Contact the sender independently and report suspicious requests."
+  };
+  return {score, band, signals, links, advice: guidance[band]};
+}
+
+function makeReport(result) {
+  // Export only fixed rule descriptions and counts, never text, addresses or matched phrases.
+  return [
+    "SignalCheck | Local risk estimate", result.band + " risk | " + result.score + "/100", result.advice,
+    "", "Links detected: " + result.links.length, "Warning signs: " + result.signals.length,
+    ...result.signals.map(s => "- " + s.name + " (+" + s.points + "). " + s.advice),
+    "", "Each category counts once. Scores are capped at 100. A low score cannot guarantee safety."
+  ].join("\n");
+}
+</script>
 <script>
-const input = document.getElementById('message'), out = document.getElementById('result');
-document.getElementById('analyze').onclick = () => {
-  const s = input.value.trim();
-  if (!s) { out.textContent = 'Paste a message or link first.'; return; }
-  let score = 0, signals = [];
-  const flag = (test, points, label) => { if (test) { score += points; signals.push(label + ' (+' + points + ')'); } };
-  flag(/\b(urgent|immediately|act now|within 24 hours)\b/i.test(s), 15, 'Urgency or pressure');
-  flag(/\b(password|passcode|otp|one.time code|verification code|login|sign in)\b/i.test(s), 25, 'Credentials or access codes');
-  flag(/\b(payment|pay now|bank account|credit card|card number|wire transfer)\b/i.test(s), 20, 'Payment or financial request');
-  flag(/\b(police|arrest|legal action|government|tax authority)\b/i.test(s), 20, 'Authority or legal threat');
-  flag(/\b(prize|winner|won|reward|free gift)\b/i.test(s), 10, 'Reward or prize');
-  flag(/\b(apk|install an app|download an app)\b/i.test(s), 15, 'App or APK download');
-  flag(/\bhttp:\/\//i.test(s), 10, 'HTTP link');
-  flag(/https?:\/\/(?:www\.)?(?:bit\.ly|tinyurl\.com|t\.co)(?=[:\/?#\s]|$)/i.test(s), 10, 'Shortened link');
-  flag(/https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?=[:\/?#\s]|$)|https?:\/\/[^\/?#\s]+@/i.test(s), 20, 'IP host or @ in authority');
-  flag(/https?:\/\/[^\/?#\s]*xn--/i.test(s), 15, 'Punycode host');
-  score = Math.min(100, score);
-  const band = score < 30 ? 'Low' : score < 60 ? 'Moderate' : 'High';
-  out.style.whiteSpace = 'pre-line';
-  out.textContent = band + ' risk | ' + score + '/100\n' + (signals.length ? 'Signals:\n' + signals.join('\n') : 'No listed signals detected.');
+"use strict";
+const $ = id => document.getElementById(id);
+const input = $("message");
+const maxLength = input.maxLength;
+const emptySummary = $("summary").textContent;
+let current = null;
+let revision = 0;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function drawInstrument() {
+  function svg(parent, name, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    $(parent).append(node);
+  }
+  for (let i = 0; i <= 50; i++) {
+    // Fifty equal intervals around the arc. The marker uses the same 0–100 scale.
+    const tone = i < 15 ? "low" : i < 30 ? "moderate" : "high";
+    svg("ticks", "line", {x1:140, x2:140, y1:8, y2:26, stroke:"var(--" + tone + ")",
+      "stroke-width":4.5, transform:"rotate(" + (i * 3.6 - 90) + " 140 139)"});
+  }
+  const trace = "M0 80H69Q82 79 88 73T99 80T111 86T124 80L133 80 139 57 147 99 155 72 161 80H184L191 68 197 91 204 80H213L223 22 236 128 245 57 253 87 261 80H278L286 70 294 91 302 80H323Q335 80 342 73T354 80T366 84T381 80H420";
+  for (let i = 12; i >= 0; i--) {
+    const scale = 1 - i * .041;
+    svg("traces", "path", {d:trace, transform:"translate(" + (-i * 2.9) + " " + (80 * (1 - scale) + i * 1.05) + ") scale(1 " + scale + ")",
+      "stroke-width": i ? .95 : 2.3, opacity: i ? .33 - i * .018 : 1});
+  }
+}
+drawInstrument();
+
+function showScore(result) {
+  $("score").textContent = result ? result.score : "– –";
+  $("accessibleScore").textContent = result ? result.score + " out of 100." : "";
+  $("verdict").textContent = result ? result.band + " risk" : "Awaiting analysis";
+  $("summary").textContent = result ? result.advice : emptySummary;
+  $("pointer").style.display = result ? "" : "none";
+  $("jump").hidden = !result;
+  $("details").hidden = !result;
+  if (result) {
+    $("estimate").dataset.band = result.band;
+    $("pointer").setAttribute("transform", "rotate(" + (result.score * 1.8 - 90) + " 140 139)");
+  } else {
+    delete $("estimate").dataset.band;
+  }
+}
+
+function showDetails({signals, links}) {
+  $("signals").replaceChildren();
+  $("hosts").replaceChildren();
+  $("signalCount").textContent = signals.length;
+  $("linkCount").textContent = links.length;
+  for (const signal of signals) {
+    const item = element("div", undefined, "detail");
+    const row = element("div", undefined, "row");
+    row.append(element("b", signal.name), element("span", "+" + signal.points, "points"));
+    item.append(row);
+    if (signal.phrase) item.append(element("span", "“" + signal.phrase + "”", "match"));
+    item.append(element("p", signal.advice));
+    $("signals").append(item);
+  }
+  if (!signals.length) $("signals").append(element("p", "No rules matched. Stay cautious with unexpected requests.", "detail small"));
+  for (const link of links) {
+    const item = element("div", undefined, "detail");
+    const warnings = link.flags.map(key => linkRules[key][1]);
+    item.append(element("code", link.host), element("p", link.protocol + " · " + (warnings.join(" · ") || "No listed link warnings")));
+    $("hosts").append(item);
+  }
+  if (!links.length) $("hosts").append(element("p", "No web addresses detected.", "detail small"));
+  else $("hosts").append(element("p", "Payment details and web paths are hidden. No links were opened or redirects followed.", "detail small"));
+}
+
+function refresh() {
+  revision++;
+  $("count").textContent = input.value.length.toLocaleString("en-US") + " / 10,000";
+  $("clear").disabled = input.value.length === 0;
+  $("notice").textContent = "";
+  $("exportStatus").textContent = "";
+  if (current) {
+    current = null;
+    showScore(null);
+    $("signals").replaceChildren();
+    $("hosts").replaceChildren();
+    $("signalCount").textContent = $("linkCount").textContent = "";
+  }
+}
+
+function analyze() {
+  if (!input.value.trim()) {
+    $("notice").textContent = "Paste a message or link first, or try an example.";
+    input.focus();
+    return;
+  }
+  $("notice").textContent = "";
+  $("exportStatus").textContent = "";
+  current = analyzeMessage(input.value);
+  showScore(current);
+  showDetails(current);
+  if (matchMedia("(max-width: 800px)").matches) $("estimate").scrollIntoView({block:"start"});
+}
+
+function loadText(value, scan = false) {
+  const text = value.replace(/\r\n?/g, "\n");
+  if (text.length > maxLength) {
+    $("notice").textContent = "That text exceeds 10,000 characters. Shorten it and try again.";
+    return;
+  }
+  input.value = text;
+  refresh();
+  if (scan) analyze();
+  else input.focus();
+}
+
+const examples = {
+  bank: "Urgent! Your bank account will be blocked. Verify your KYC and enter your password at http://bank.example@alerts.example.test/login",
+  delivery: "Your parcel is on hold. Pay the delivery fee within 24 hours at https://parcel.example.test/track to reschedule.",
+  prize: "You won a cashback prize! Scan this QR code and enter your UPI PIN to receive the reward."
 };
-document.getElementById('example').onclick = () => {
-  input.value = 'Urgent: enter your password at http://example.test';
-  out.textContent = 'Example loaded. Select Analyze.';
+document.querySelectorAll("[data-sample]").forEach(button => {
+  button.onclick = () => loadText(examples[button.dataset.sample], true);
+});
+input.oninput = refresh;
+input.onkeydown = event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    analyze();
+  }
 };
-document.getElementById('clear').onclick = () => {
-  input.value = '';
-  out.textContent = 'Paste text and select Analyze.';
-  input.focus();
+input.onpaste = event => {
+  const pasted = event.clipboardData?.getData("text/plain");
+  const remaining = maxLength - input.value.length + input.selectionEnd - input.selectionStart;
+  if (pasted && pasted.replace(/\r\n?/g, "\n").length > remaining) {
+    event.preventDefault();
+    $("notice").textContent = "That paste would exceed 10,000 characters. Shorten the text first.";
+  }
 };
-</script></body></html>
+$("analyze").onclick = analyze;
+$("clear").onclick = () => loadText("");
+$("jump").onclick = () => {
+  $("details").focus({preventScroll:true});
+  $("details").scrollIntoView({block:"start"});
+};
+
+// Ignore slow reads if the user has edited or cleared the message in the meantime.
+$("paste").onclick = async () => {
+  const request = ++revision;
+  try {
+    const text = await navigator.clipboard.readText();
+    if (request !== revision) return;
+    if (!text.trim()) $("notice").textContent = "No text found on the clipboard.";
+    else loadText(text);
+  } catch {
+    if (request === revision) {
+      $("notice").textContent = "Clipboard unavailable. Paste directly in the text box instead.";
+      input.focus();
+    }
+  }
+};
+$("import").onclick = () => $("file").click();
+$("file").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const request = ++revision;
+  if (!/\.txt$/i.test(file.name) || file.size > maxLength * 4) {
+    $("notice").textContent = "Choose a plain .txt file with up to 10,000 characters.";
+    return;
+  }
+  try {
+    const text = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+    if (request !== revision) return;
+    if (text.includes("\0") || !text.trim()) $("notice").textContent = "Choose a non-empty plain text file.";
+    else loadText(text);
+  } catch {
+    if (request === revision) $("notice").textContent = "Could not read this file. Try a UTF-8 text file.";
+  }
+};
+
+$("copy").onclick = async () => {
+  const result = current;
+  try {
+    await navigator.clipboard.writeText(makeReport(result));
+    if (current === result) $("exportStatus").textContent = "Report copied.";
+  } catch {
+    if (current === result) $("exportStatus").textContent = "Clipboard unavailable. Download the report instead.";
+  }
+};
+$("download").onclick = () => {
+  const report = new Blob([makeReport(current)], {type:"text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(report);
+  const anchor = element("a");
+  anchor.href = url;
+  anchor.download = "SignalCheck-report.txt";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$("help").onclick = $("scoring").onclick = () => $("about").showModal();
+$("close").onclick = () => $("about").close();
+$("theme").onclick = () => {
+  const root = document.documentElement;
+  const light = root.dataset.theme !== "light";
+  root.dataset.theme = light ? "light" : "dark";
+  const label = light ? "Switch to dark mode" : "Switch to light mode";
+  $("theme").setAttribute("aria-label", label);
+  $("theme").title = label;
+  $("theme").querySelector("use").setAttribute("href", light ? "#i-moon" : "#i-sun");
+};
+
+// The practice answers describe context and are independent of the scoring rules.
+const rounds = [
+  ["A message from support", "We’ve detected unusual activity. Send us your OTP immediately to keep your account active.", true,
+    "A one-time code is for you. End the conversation and check the account in the official app."],
+  ["A class announcement", "Tomorrow’s lab starts at 9 in Room 204. Please bring your notebook and the worksheet from last week.", false,
+    "It gives a routine reminder without asking for a secret, payment, or download. You can confirm it on the class timetable."],
+  ["An unexpected refund", "Your refund is ready. Approve the collect request and enter your UPI PIN to receive it.", true,
+    "A collect request asks you to pay. You do not need a UPI PIN to receive a refund."],
+  ["A library reminder", "The books you borrowed are due this Friday. You can return them at the library desk.", false,
+    "The message suggests a familiar in-person action. It includes no link or demand for personal information."],
+  ["A parcel notification", "Final warning! Download the app at http://tracking.example.test/parcel.apk and pay the delivery fee to release your package.", true,
+    "The deadline, installer, and unexpected fee are warning signs. Check the shipment independently with the courier."]
+];
+let index = 0, correct = 0, answered = false;
+
+function switchView(practice) {
+  $("practice").hidden = !practice;
+  $("scanner").hidden = practice;
+  $(practice ? "scanTab" : "practiceTab").removeAttribute("aria-current");
+  $(practice ? "practiceTab" : "scanTab").setAttribute("aria-current", "page");
+  window.scrollTo(0, 0);
+}
+function updateProgress() {
+  $("progress").max = rounds.length;
+  $("progress").value = index + Number(answered);
+  $("points").textContent = correct + " correct";
+}
+function showRound() {
+  answered = false;
+  updateProgress();
+  const done = index === rounds.length;
+  $("question").hidden = done;
+  $("finish").hidden = !done;
+  $("round").textContent = done ? "Practice complete" : "Message " + (index + 1) + " of " + rounds.length;
+  if (done) {
+    $("finalScore").textContent = "You got " + correct + " out of " + rounds.length + " right.";
+    $("finalScore").focus();
+    return;
+  }
+  $("scenario").textContent = rounds[index][0];
+  $("sampleText").textContent = rounds[index][1];
+  $("choices").hidden = false;
+  $("answer").hidden = true;
+  if (!$("practice").hidden) $("scenario").focus();
+}
+function respond(choice) {
+  if (answered || index >= rounds.length) return;
+  answered = true;
+  const [, , suspicious, explanation] = rounds[index];
+  if (choice === suspicious) correct++;
+  $("feedback").textContent = (choice === suspicious ? "Correct. " : "Take another look. ") +
+    (suspicious ? "This looks suspicious." : "This looks routine.");
+  $("explanation").textContent = explanation;
+  $("next").textContent = index === rounds.length - 1 ? "See results" : "Next message";
+  $("choices").hidden = true;
+  $("answer").hidden = false;
+  updateProgress();
+  $("feedback").focus();
+}
+
+$("scanTab").onclick = $("return").onclick = () => switchView(false);
+$("practiceTab").onclick = () => switchView(true);
+$("routine").onclick = () => respond(false);
+$("suspicious").onclick = () => respond(true);
+$("inspectSample").onclick = () => {
+  switchView(false);
+  loadText(rounds[index][1], true);
+};
+$("next").onclick = () => { index++; showRound(); };
+$("again").onclick = () => { index = correct = 0; showRound(); };
+showRound();
+refresh();
+</script>
+</body>
+</html>
