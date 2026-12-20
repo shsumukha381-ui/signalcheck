@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignalCheck | Cybersecurity Awareness</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #091321; color: #e8f2f5; }
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.5; }
+header { border-bottom: 1px solid #20364a; background: #0d1d2c; }
+.bar { max-width: 1100px; margin: auto; padding: 18px 24px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+.brand { font-weight: 800; letter-spacing: .04em; color: #79e4cf; }
+.tag { color: #a6bec8; font-size: .85rem; }
+main { max-width: 1100px; margin: auto; padding: 42px 24px 56px; }
+.eyebrow { color: #79e4cf; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.1; margin: 10px 0 16px; }
+.lead, .muted { color: #b2c7cf; }
+.grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; align-items: start; }
+.card { background: #102235; border: 1px solid #294154; border-radius: 16px; padding: 24px; }
+h2 { font-size: 1.2rem; margin: 0 0 8px; }
+label { display: block; font-weight: 700; margin: 18px 0 8px; }
+textarea { width: 100%; min-height: 190px; resize: vertical; border: 1px solid #426070; border-radius: 10px; background: #091725; color: #ecf7f8; font: inherit; padding: 14px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+button { border: 1px solid #4a6878; border-radius: 9px; padding: 11px 16px; background: #193448; color: #eefafa; font: inherit; font-weight: 700; cursor: pointer; }
+button.primary { background: #79e4cf; color: #071b24; border-color: #79e4cf; } button:hover { filter: brightness(1.12); } button:focus-visible, textarea:focus-visible { outline: 3px solid #f8ca78; outline-offset: 3px; }
+#result { white-space: pre-line; line-height: 1.6; } .tips { margin-top: 20px; } .tips li { margin: 8px 0; } @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } main { padding: 28px 16px; } }
+</style></head><body>
+<header><div class="bar"><span class="brand">SIGNALCHECK</span><span class="tag">EXPERIMENT 19 / AWARENESS</span></div></header>
+<main><p class="eyebrow">Think before you click</p><h1>Check the signals, not just the sender.</h1>
+<p class="lead">Paste a suspicious message or link for a local, rule-based risk estimate. Nothing is sent or opened.</p>
+<div class="grid"><section class="card"><h2>Message check</h2>
+<p class="muted">Remove personal details before pasting. Up to 10,000 characters.</p>
+<label for="message">Text or link</label>
+<textarea id="message" maxlength="10000" placeholder="Paste suspicious text here"></textarea>
+<div class="buttons"><button class="primary" id="analyze">Analyze</button><button id="example">Load example</button>
+<button id="clear">Clear</button></div></section>
+<section class="card"><h2>Risk estimate</h2>
+<div id="result" role="status" aria-live="polite">Paste text and select Analyze.</div>
+<p class="muted">A heuristic, not a verdict. A low score does not mean safe.</p></section></div>
+<section class="card tips"><h2>Pause and verify</h2><ul>
+<li>Contact the sender through a known channel.</li><li>Never share passwords or one-time codes.</li>
+<li>Report suspicious messages; do not follow their links.</li></ul></section></main>
+<script>
+const input = document.getElementById('message'), out = document.getElementById('result');
+document.getElementById('analyze').onclick = () => {
+  const s = input.value.trim();
+  if (!s) { out.textContent = 'Paste a message or link first.'; return; }
+  let score = 0, signals = [];
+  const flag = (test, points, label) => { if (test) { score += points; signals.push(label + ' (+' + points + ')'); } };
+  flag(/\b(urgent|immediately|act now|within 24 hours)\b/i.test(s), 15, 'Urgency or pressure');
+  flag(/\b(password|passcode|otp|one.time code|verification code|login|sign in)\b/i.test(s), 25, 'Credentials or access codes');
+  flag(/\b(payment|pay now|bank account|credit card|card number|wire transfer)\b/i.test(s), 20, 'Payment or financial request');
+  flag(/\b(police|arrest|legal action|government|tax authority)\b/i.test(s), 20, 'Authority or legal threat');
+  flag(/\b(prize|winner|won|reward|free gift)\b/i.test(s), 10, 'Reward or prize');
+  flag(/\b(apk|install an app|download an app)\b/i.test(s), 15, 'App or APK download');
+  flag(/\bhttp:\/\//i.test(s), 10, 'HTTP link');
+  flag(/https?:\/\/(?:www\.)?(?:bit\.ly|tinyurl\.com|t\.co)(?=[:\/?#\s]|$)/i.test(s), 10, 'Shortened link');
+  flag(/https?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?=[:\/?#\s]|$)|https?:\/\/[^\/?#\s]+@/i.test(s), 20, 'IP host or @ in authority');
+  flag(/https?:\/\/[^\/?#\s]*xn--/i.test(s), 15, 'Punycode host');
+  score = Math.min(100, score);
+  const band = score < 30 ? 'Low' : score < 60 ? 'Moderate' : 'High';
+  out.style.whiteSpace = 'pre-line';
+  out.textContent = band + ' risk | ' + score + '/100\n' + (signals.length ? 'Signals:\n' + signals.join('\n') : 'No listed signals detected.');
+};
+document.getElementById('example').onclick = () => {
+  input.value = 'Urgent: enter your password at http://example.test';
+  out.textContent = 'Example loaded. Select Analyze.';
+};
+document.getElementById('clear').onclick = () => {
+  input.value = '';
+  out.textContent = 'Paste text and select Analyze.';
+  input.focus();
+};
+</script></body></html>
